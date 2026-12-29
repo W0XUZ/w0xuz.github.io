@@ -51,13 +51,15 @@ body:not(.off) #cap,body:not(.off) #hint{visibility:hidden}
 #start span{display:block;margin:0 auto 14px;font-size:84px;line-height:1;animation:ur 1.1s infinite}
 @keyframes ur{0%,45%,100%{transform:scale(1)}15%{transform:scale(1.14)}30%{transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){#start span{animation:none}}
-#yt{display:none;position:fixed;left:50%;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:200px;height:200px;margin-left:-100px;border-radius:14px;overflow:hidden;background:#12061c}
+#yt{display:none;position:fixed;right:12px;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));width:200px;height:200px;border-radius:16px;overflow:hidden;background:#12061c}
 #yt iframe{display:block;width:200px;height:200px;border:0}
 .yt #yt{display:block}.wait #yt{visibility:hidden}
-.yt:not(.off) #yt{bottom:172px}
-.yt #zoom{width:44px;flex-direction:column;display:flex}
+.yt #zoom{right:220px;flex-wrap:wrap}.yt #zoom button{flex:none}
+.yt #open{right:auto;left:12px;bottom:64px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 52px)}
+@media (max-width:383px){.yt #zoom{gap:6px}.yt #zoom button{width:38px}}
+@media (max-width:359px){.yt #open{bottom:114px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 102px)}}
 .yt:not(.off) #bar{z-index:3}
-@media (min-width:760px),(max-height:480px){#yt,.yt:not(.off) #yt{left:auto;right:12px;bottom:12px;margin:0}.yt #open{right:224px}.yt #zoom{width:auto;flex-direction:row}}
+@media (max-width:899px) and (min-height:481px){.yt:not(.off) #yt{bottom:172px}}
 #tip{position:fixed;left:16px;right:16px;bottom:76px;text-align:center;text-shadow:0 1px 8px #2c0512;opacity:0;pointer-events:none;transition:opacity .4s}
 #tip.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
