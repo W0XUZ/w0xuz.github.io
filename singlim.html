@@ -987,7 +987,8 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         try {
             const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
                 playerVars: { start: FROM, playsinline: 1, rel: 0, origin: location.origin },
-                events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError: ytOff,
+                events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError(e) { if (location.hash === "#sinov")
+                        $("hint").textContent = "YouTube: " + e.data; ytOff(); },
                     onStateChange(e) {
                         if (e.data === 1) {
                             if (!opened) {
