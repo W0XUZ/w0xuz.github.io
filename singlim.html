@@ -975,9 +975,9 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             })();
         }
         catch (e) { }
-    // Qo'shiq YouTube'ning o'z pleyerida, 0:40 dan oxirigacha, keyin yana 0:40 dan
+    // Qo'shiq YouTube'ning o'z pleyerida, 0:37,5 dan oxirigacha, keyin yana o`sha joydan
     // egasi yoki YouTube birinchisini yopsa, ikkinchisi: xonandaning rasmiy kanali, naqorati 1:48 da
-    const SONGS = [["wjBGuJTU9jQ", 40], ["ahNxpbBosaw", 108]];
+    const SONGS = [["wjBGuJTU9jQ", 37.5], ["ahNxpbBosaw", 108]];
     let nth = 0, SONG_ID = SONGS[0][0], FROM = SONGS[0][1];
     let yt = null, ytOk = false, src = "", want = false, opened = false;
     const drawSnd = () => { $("snd").hidden = !opened || !src && want; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
@@ -990,7 +990,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
     window.onYouTubeIframeAPIReady = () => {
         try {
             const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
-                playerVars: { start: FROM, playsinline: 1, rel: 0, origin: location.origin },
+                playerVars: { start: Math.floor(FROM), playsinline: 1, rel: 0, origin: location.origin },
                 events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError() {
                         if (++nth >= SONGS.length) {
                             ytOff();
