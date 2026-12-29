@@ -311,13 +311,14 @@ void main(){
   al=1.;
  }
  float nb=smoothstep(0.,.08,N)*d.y;w2=mix(w2,vz,max(Y*a*d.y,nb));
- if(nb>0.){g=mix(g,nm.xyz,nb);z=C.z-g.z;sc=mix(sc,nm.w,smoothstep(0.,.2,N));}if(d.y<.5)al*=1.-.8*smoothstep(.1,.5,N); // uchish yo'li JS tomonda hisoblanadi
- w2=max(w2,fo);
+ if(nb>0.){g=mix(g,nm.xyz,nb);z=C.z-g.z;sc=mix(sc,nm.w,smoothstep(0.,.2,N));}if(d.y<.5)al*=(1.-.8*smoothstep(.1,.5,N))*(1.-N*(1.-smoothstep(1.8,3.8,C.z))); // uchish yo'li JS tomonda hisoblanadi
+ if(nb>0.&&vz<0.)al*=1.+vz;w2=clamp(max(w2,fo),0.,1.);
  vec3 dim=mix(vec3(1.,.14,.36),mix(vec3(.56,.03,.28),vec3(.90,.08,.35),smoothstep(-.35,.6,g.z)),Y*a*d.y);dim=mix(dim,vec3(.74,.035,.29),nb);
  vec3 cc=mix(dim,mix(min(col*L,1.),vec3(1.),Y*a*d.y*.6),w2);cc=mix(cc,vec3(1.),nb*w2*.8);
  cc=mix(cc,vec3(1.,.5,.64),G.x*.65);cc=mix(cc,vec3(1.),fo);
  float bl=G.x*(1.-fo)*clamp(abs(z-G.y)*4.5+.6,0.,3.4); // fokusdan tashqaridagilar xira
- al*=mix(1.,z<G.y?.2:.46,G.x*(1.-fo));
+ bl*=1.-nb;
+ al*=mix(1.,mix(z<G.y?.2:.46,.55,nb),G.x*(1.-fo));
  k=vec4(cc,al*smoothstep(0.,.25,e)*(d.y<.5?smoothstep(.7,1.6,z):smoothstep(.1,.32,z)));
  hf=vec3(d.y*(1.-G.x*(1.-fo))*(1.-.35*nb),bl,w2*d.y*(1.-.45*nb));u=k4.zw;z=max(z,.06);
  g.xy+=k4.xy*sc*beat-C.xy; // yozuv doim tekis va gorizontal
@@ -416,7 +417,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             throw Error("gl");
         return true;
     }
-    function rebuild() { cur = prev = shown = fly = null; home(); ready = false; if (soft)
+    function rebuild() { N = 0; nomT = nomKut = false; cur = prev = shown = fly = null; home(); ready = false; if (soft)
         softInit();
     else
         init(); }
@@ -466,7 +467,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             if (F1)
                 continue;
             const to = N && count.to ? count.to.get(o) : null;
-            if (!to && p.deep > (lite ? .05 : near ? .45 : .25))
+            if (!to && p.deep > (lite ? .05 : near && !N ? .45 : .25))
                 continue;
             const e = Math.min(1, (T - p.dl) / 1.9);
             if (e <= 0)
@@ -487,7 +488,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             }
             if (z < .1)
                 continue;
-            let sc = 1.7 - .7 * a, v = 1, al = p.far ? .3 * smooth(.7, 1.6, z) * (1 - .8 * smooth(.1, .5, N)) : smooth(.1, .32, z);
+            let sc = 1.7 - .7 * a, v = 1, al = p.far ? .3 * smooth(.7, 1.6, z) * (1 - .8 * smooth(.1, .5, N)) * (1 - N * (1 - smooth(1.8, 3.8, D))) : smooth(.1, .32, z);
             if (!p.far) {
                 let rx1 = ex - p.c[0], ry1 = ey - p.c[1], rz1 = ez - p.c[2];
                 const far = Math.hypot(rx1, ry1, rz1);
@@ -512,12 +513,13 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             if (ne) {
                 v += (count.sh[o] - v) * ne;
                 sc += (fl[f4 + 3] - sc) * smooth(0, .2, N);
-                al = smooth(.1, .32, z) * smooth(0, .25, e) * (.42 + .58 * v);
+                al = smooth(.1, .32, z) * smooth(0, .25, e) * (.42 + .58 * Math.max(0, v)) * (1 + Math.min(0, v));
+                v = Math.max(0, v);
             }
             const q = 5 / z, px = (x - O[0]) * q, py = (gy - O[1]) * q;
             al *= smooth(0, .25, e) * (.5 - .24 * yon + (.5 + .24 * yon) * v);
             if (dof > 0)
-                al *= 1 + ((z < fdist ? .14 : .4) - 1) * dof;
+                al *= 1 + ((ne ? .5 : z < fdist ? .14 : .4) - 1) * dof;
             if (mk > 0)
                 al *= 1 + (.1 + .9 * smooth(.6, 1.15, Math.hypot(px / mask[0], (py - .1) / mask[1])) - 1) * mk;
             const w = p.w * sc * bt * q * kx, h = p.h * sc * bt * q * ky, X = ox + px * kx, Y = oy - py * ky;
@@ -537,7 +539,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             }
         }
         if (shown) { // hozirgi so'z hammasining ustida, tiniq
-            const c = spot(shown), q = 5 / (D - c[2]), h = shown.h * q * ky, X = ox + (c[0] - O[0]) * q * kx, Y = oy - (c[1] - O[1]) * q * ky;
+            const c = spot(shown), q = 5 / (D - c[2]), h = shown.h * (nomda() && count.to.has(shown.k) ? count.fl[shown.k * 4 + 3] : 1) * q * ky, X = ox + (c[0] - O[0]) * q * kx, Y = oy - (c[1] - O[1]) * q * ky;
             g.globalAlpha = Math.max(.0, Math.min(1, .4 + focA));
             g.font = shown.i === NI ? `${h * .7}px Lobster,Nunito,cursive` : `800 ${h * .65625}px Nunito,"Noto Sans",system-ui,sans-serif`;
             g.textAlign = "center";
@@ -588,16 +590,24 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
     const sil = new Float32Array(NY * 2), FULL = 6, NEAR = .62, FAR = 5; // yurak to'ladigan vaqt; kamera masofasi
     let ry = still ? 0 : -3.6, rx = .05, vy = 0, T = still ? 9 : 0, dir = 1, last = 0, moved = 0, D = FAR, Dt = FAR, O = [0, 0], Ot = [0, 0], slow = 0;
     const pts = new Map(), smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-    const lim = () => { const m = 1.15 * (1 - smooth(1.6, FAR, Dt)); for (const i of [0, 1])
+    const lim = () => { if (nomda()) {
+        const k = 1 - smooth(2.2, FAR, Dt);
+        Ot[0] = Math.max(-nomW * .55 * k, Math.min(nomW * .55 * k, Ot[0]));
+        Ot[1] = Math.max(-1.1 * k, Math.min(1.2 * k, Ot[1]));
+        return;
+    } const m = 1.15 * (1 - smooth(1.6, FAR, Dt)); for (const i of [0, 1])
         Ot[i] = Math.max(-m, Math.min(m, Ot[i])); };
     // barmoq (sichqon) turgan joyga qarab yaqinlashadi
     function zoom(k, x = W / 2, y = HH * .44) {
         release();
         const s = .62, old = Dt;
-        Dt = Math.max(NEAR, Math.min(FAR, s + (Dt - s) / k));
-        if (old < s + .12 && k > 1)
+        if (nomda())
+            Dt = Math.max(.6, Math.min(FAR, Dt / k));
+        else
+            Dt = Math.max(NEAR, Math.min(FAR, s + (Dt - s) / k));
+        if (!nomda() && old < s + .12 && k > 1)
             Dt = Math.max(NEAR, old - (k - 1) * .35);
-        if (old < s + .12 && k < 1)
+        if (!nomda() && old < s + .12 && k < 1)
             Dt = Math.min(FAR, Math.max(old + (1 / k - 1) * .35, Dt));
         const qx = ((x / W * 2 - 1) - V[2]) / V[0], qy = ((1 - y / HH * 2) - V[3]) / V[1];
         Ot[0] += qx * (old - Dt) / 5;
@@ -610,11 +620,12 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
     // O'zi birma-bir so'zlarga boradi; tomoshabin tegsa, to'xtab unga beradi
     let auto = !still, clock = 0, idle = 0, cur = null, prev = null, fly = null, shown = null, focA = 0, dof = 0, fdist = 1, base = 0, sw = 0, stops = [], capN = 0, capT = "", tours = 0;
     const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-    const spot = p => { const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), y = p.c[1] - .12, x = cy * p.c[0] + sy * p.c[2], z = cy * p.c[2] - sy * p.c[0]; return [x, cx * y - sx * z, cx * z + sx * y]; };
-    const gap = p => Math.max(.4, p.w * 5 * V[0] / (W < HH ? 1.3 : .8), p.h * 5 * V[1] / .3); // so'z ekranga chiroyli sig'adigan masofa
+    const spot = p => { if (nomda() && p.k != null && count.to.has(p.k))
+        return nomSpot(p); const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), y = p.c[1] - .12, x = cy * p.c[0] + sy * p.c[2], z = cy * p.c[2] - sy * p.c[0]; return [x, cx * y - sx * z, cx * z + sx * y]; };
+    const gap = p => nomda() && count.to.has(p.k) ? Math.max(.8, Math.min(2, p.w * count.to.get(p.k)[2] * 5 * V[0] / (W < HH ? .6 : .34)), p.h * count.to.get(p.k)[2] * 5 * V[1] / .14) : Math.max(.4, p.w * 5 * V[0] / (W < HH ? 1.3 : .8), p.h * 5 * V[1] / .3); // so'z ekranga chiroyli sig'adigan masofa
     const lang = i => LG[i];
     function go(p) { prev = cur; cur = p; clock = 0; fly = { O: [O[0], O[1]], D, t: 0, arc: !!(prev && p) }; }
-    function release() { auto = false; idle = 0; if (nomT) {
+    function release() { auto = false; idle = 0; if (nomT && N < .35) {
         nomT = false;
         nomTez = 2.6;
     } if (cur || fly) {
@@ -671,6 +682,22 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
     }
     function pickAt(x, y) {
         let best = null, bz = -9;
+        if (nomda()) { // ismda: barmoqqa eng yaqin so'z
+            let bd = 1;
+            for (const [i, g] of count.to) {
+                if (g[3])
+                    continue;
+                const p = count.ph[i], a = nomSpot(p), z = D - a[2];
+                if (z < .12)
+                    continue;
+                const q = 5 / z, X = W / 2 * (1 + (a[0] - O[0]) * q * V[0] + V[2]), Y = HH / 2 * (1 - (a[1] - O[1]) * q * V[1] - V[3]), d = Math.max(Math.abs(x - X) / Math.max(18, p.w * g[2] / 2 * q * V[0] * W / 2 + 4), Math.abs(y - Y) / Math.max(18, p.h * g[2] / 2 * q * V[1] * HH / 2 + 3));
+                if (d < bd) {
+                    bd = d;
+                    best = p;
+                }
+            }
+            return best;
+        }
         const yon = Math.max(smooth(.12, .5, Math.abs(Math.sin(ry))), smooth(.3, .7, Math.abs(rx))) > .5;
         for (let n = 0; n < count.ph.length; n++) {
             const p = count.ph[n], oq = yon && count.tgt[n];
@@ -690,7 +717,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         return best;
     }
     // Ismni so'zlardan teradi: harflar ichidagi har qatorga yurakdagi so'zlar joylanadi
-    let nomP = 0, nomKut = false, nomT = false, N = 0, nomTez = 1;
+    let nomP = 0, nomQ = [], nomB = 0, nomW = 2, nry = 0, nrx = 0, nomKut = false, nomT = false, N = 0, nomTez = 1;
     function ismShakl() {
         const bw = Math.min(4.4, 1.86 / V[0]), bh = 1.95, g = document.createElement("canvas").getContext("2d"), K = 170, sz = 100, wd = ism.split(/\s+/), ft = q => `${q}px Lobster,Nunito,cursive`;
         g.font = ft(sz);
@@ -801,11 +828,40 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         n.style.height = ch / K * u + "px";
         n.style.left = W / 2 * (1 + V[2]) - cw / K * u / 2 + "px";
         n.style.top = HH / 2 * (1 - .1 * V[1] - V[3]) - ch / K * u / 2 + "px";
+        nomW = bw;
+        nomB = 0;
+        nry = nrx = 0;
+        for (const i of to.keys())
+            ph[i].k = i;
         cv.dataset.ism = l.join("/") + " " + to.size + " oq:" + [...to.values()].filter(t => !t[3]).length;
+    }
+    const nomda = () => N > .6 && count.to; // ism holati: kamera va barmoq endi harflar ustida yuradi
+    const nomSpot = p => { const j = p.k * 4, f = count.fl; return [f[j], f[j + 1], f[j + 2]]; };
+    // ko'rsatish uchun uch so'z: ismning boshi, o'rtasi va oxiridan, eng yiriklari
+    function nomSoz() {
+        const r = [], bor = {};
+        for (let k = 0; k < 3; k++) {
+            let best = null, bs = -1;
+            for (const [i, g] of count.to) {
+                const p = count.ph[i];
+                if (g[3] || p.i === NI || bor[p.i])
+                    continue;
+                const x = g[0] / nomW + .5, s = p.h * g[2] * Math.min(1.2, p.w / p.h / 4) - Math.abs(x - (.2 + .3 * k)) * .12 + Math.random() * .006 + (k === 0 && p.i === 0 ? .02 : 0);
+                if (s > bs) {
+                    bs = s;
+                    best = p;
+                }
+            }
+            if (best) {
+                bor[best.i] = 1;
+                r.push(best);
+            }
+        }
+        return r;
     }
     // Har kadrda so'zning joyi: yurakdan otilib chiqadi, bir zum suzadi, egri yo'l bilan harfga qo'nadi. Orqaga ham shu yo'l
     function uch(t, cy, sy, cx, sx) {
-        const { ph, to, fl, sh, nm, v4, vis, key } = count, yw = .12 * Math.sin(t * .0006), c1 = Math.cos(yw), s1 = Math.sin(yw), yon = Math.max(smooth(.12, .5, Math.abs(sy)), smooth(.3, .7, Math.abs(rx))), nb = smooth(0, .08, N), br = still ? 0 : .012 * Math.sin(t * .0021);
+        const { ph, to, fl, sh, nm, v4, vis, key } = count, yw = .12 * Math.sin(t * .0006) * smooth(2, 5, D) + nry, cp = Math.cos(nrx), sp = Math.sin(nrx), c1 = Math.cos(yw), s1 = Math.sin(yw), yon = Math.max(smooth(.12, .5, Math.abs(sy)), smooth(.3, .7, Math.abs(rx))), nb = smooth(0, .08, N), br = still ? 0 : .012 * Math.sin(t * .0021), cl = 1 - smooth(1.7, 3.8, D);
         for (const [i, g] of to) {
             const p = ph[i], c = p.c, y0 = c[1] - .12, hz0 = cy * c[2] - sy * c[0], hx = cy * c[0] + sy * c[2], hy = cx * y0 - sx * hz0, hz = cx * hz0 + sx * y0;
             let a = Math.max(0, Math.min(1, (N - g[7]) / .3));
@@ -813,9 +869,9 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             let b = Math.max(0, Math.min(1, (N - g[8]) / .28));
             b = b * b * b * (b * (b * 6 - 15) + 10);
             const dr = a * (1 - b), bx = g[4] * (1 + .05 * N) + .035 * dr * Math.sin(t * .0011 + g[10]), by = g[5] + .045 * dr * Math.cos(t * .0009 + g[10]), bz = g[6] + .25 * dr * N;
-            const tz = -.05 * g[3], gx = c1 * g[0] + s1 * tz, gz = (c1 * tz - s1 * g[0]), sg = 1 + br;
+            const tz = -.05 * g[3] * (1 - .8 * cl), gx = c1 * g[0] + s1 * tz, gz0 = c1 * tz - s1 * g[0], gz = cp * gz0 + sp * (g[1] - .1), gy = cp * (g[1] - .1) - sp * gz0, sg = 1 + br * smooth(2, 5, D);
             let x = hx + (bx - hx) * a, y = hy + (by - hy) * a, z = hz + (bz - hz) * a;
-            const m = Math.sin(Math.PI * b) * g[9], ex = gx * sg - x, ey = (g[1] - .1) * sg + .1 - y;
+            const m = Math.sin(Math.PI * b) * g[9], ex = gx * sg - x, ey = gy * sg + .1 - y;
             x += ex * b - ey * m;
             y += ey * b + ex * m;
             z += (gz - z) * b + .5 * Math.abs(m);
@@ -826,7 +882,9 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             fl[j + 3] = (1 + (p.deep < .05 ? .1 : -.5) * a) * (1 - b) + g[2] * b;
             key[i] = z;
             const f = p.deep < .05 ? 1 : p.deep < .15 ? .5 : .16;
-            let v = f + ((g[3] ? .05 : 1) - f) * b;
+            let v = f + ((g[3] ? .05 - .93 * cl : 1) - f) * b;
+            if (p === shown)
+                fl[j + 3] *= 1 + .5 * focA * b;
             sh[i] = v;
             if (yon > 0)
                 v = vis[i] + (v - vis[i]) * nb;
@@ -919,7 +977,26 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
                 idle += dt;
             if (auto) {
                 if (nomT) {
-                    if (clock > 13) {
+                    if (cur) {
+                        if (clock > 3.6) {
+                            if (nomQ.length)
+                                go(nomQ.shift());
+                            else {
+                                nomB = 1;
+                                go(null);
+                            }
+                        }
+                    }
+                    else if (!nomB) {
+                        if (N === 1 && clock > 8.4) {
+                            nomQ = nomSoz();
+                            if (nomQ.length)
+                                go(nomQ.shift());
+                            else
+                                nomB = 1;
+                        }
+                    }
+                    else if (clock > 4.2) {
                         nomT = false;
                         nomTez = 1;
                         clock = 0;
@@ -930,6 +1007,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             }
             else if (!still && idle > 9) {
                 auto = true;
+                nomB = 1;
                 base = Math.round(ry / Math.PI) * Math.PI;
                 stops = [];
                 if (cur || D < 4)
@@ -956,7 +1034,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             const p = ease(Math.min(1, fly.t / 1.7)), a = cur ? spot(cur) : null, to = a ? [a[0], a[1], a[2] + gap(cur)] : [0, 0, FAR];
             O[0] = fly.O[0] + (to[0] - fly.O[0]) * p;
             O[1] = fly.O[1] + (to[1] - fly.O[1]) * p;
-            D = fly.D + (to[2] - fly.D) * p + (fly.arc ? .5 * Math.sin(Math.PI * p) : 0);
+            D = fly.D + (to[2] - fly.D) * p + (fly.arc ? (nomda() ? .25 : .5) * Math.sin(Math.PI * p) : 0);
             Dt = D;
             Ot = [O[0], O[1]];
             if (p === 1 && !cur)
@@ -978,11 +1056,16 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         }
         else
             focA = Math.max(0, Math.min(1, focA + (shown ? dt * 1.6 : -dt * 4)));
-        dof += ((cur ? 1 : 0) - dof) * (1 - Math.exp(-dt * (still ? 99 : 3)));
+        dof += ((cur ? nomda() ? .8 : 1 : 0) - dof) * (1 - Math.exp(-dt * (still ? 99 : 3)));
         if (shown)
             fdist = D - spot(shown)[2];
         const free = smooth(3.6, 4.9, D);
         sw += dt;
+        if (!pts.size || D < 4) {
+            const g = Math.exp(-dt * 1.6);
+            nry *= g;
+            nrx *= g;
+        }
         if (!pts.size) {
             ry += vy * dt;
             vy *= Math.exp(-3 * dt);
@@ -1006,12 +1089,22 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         }
         else
             setCap("", "");
-        $("hint").style.opacity = full && D > 4 && !cur && !N ? 1 : 0;
+        $("hint").style.opacity = full && D > 4 && !cur && !N || nomP && nomT && !cur && D > 4 && t - nomP < 5200 ? 1 : 0;
+        {
+            const h = N > .3 ? "Yaqinlashtirib ko'ring" : "So'zga teg yoki surib ko'r";
+            if ($("hint").textContent !== h)
+                $("hint").textContent = h;
+        }
         // so'z faqat yurak to'lgach ichidan chiqadi
         const w = Math.max(0, Math.min(1, (T - FULL) / 1.1)), u = w - 1, pop = 1 + 2.4 * u * u * u + 1.4 * u * u;
         word = Math.min(1, w * 2.2) * smooth(3.3, 4.6, D) * (1 - dof) * (1 - smooth(0, .1, N));
         mid.style.opacity = word;
-        $("nomi").style.opacity = .8 * smooth(.88, 1, N);
+        $("nomi").style.opacity = .8 * smooth(.88, 1, N) * smooth(2, 4.4, D);
+        {
+            const u = W / 2 * V[0], q = 5 / D;
+            $("nomi").style.visibility = D < 2.05 || N < .8 ? "hidden" : "";
+            $("nomi").style.transform = N > .8 && D > 2 ? `translate(${-O[0] * q * u}px,${(O[1] - .1) * q * u + .1 * u}px) scale(${q})` : "none";
+        }
         $("glow").style.opacity = 1 - .3 * smooth(.3, .9, N) + (nomP ? .34 * Math.exp(-(t - nomP) / 650) * Math.min(1, (t - nomP) / 160) : 0);
         mid.style.transform = `translate(-50%,-50%) scale(${(.12 + .88 * pop).toFixed(3)})`;
         const b = (t / 1000) % 1.25, beat = still ? 0 : (Math.exp(-(Math.pow(((b - .12) / .07), 2))) * .035 + Math.exp(-(Math.pow(((b - .36) / .09), 2))) * .022) * smooth(FULL, FULL + 1, T) * free;
@@ -1032,7 +1125,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             key[i] = sx * (c[1] - .12) + cx * (cy * c[2] - sy * c[0]);
         }
         const { vis, tgt, v4 } = count, yon = Math.max(smooth(.12, .5, Math.abs(sy)), smooth(.3, .7, Math.abs(rx))) * (1 - dof);
-        if (yon > 0) {
+        if (yon > 0 && N < .6) {
             if (t - tanT > 110 || still) {
                 tanT = t;
                 tanla(cy, sy, cx, sx, tilt, soft ? (lite ? .05 : D < 3 ? .45 : .25) : lite ? .15 : 9);
@@ -1151,6 +1244,22 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         if (moved <= 8)
             return;
         release();
+        if (nomda()) {
+            stamp = e.timeStamp;
+            if (Dt < 4) {
+                const z = D / 5;
+                Ot[0] -= dx / W * 2 / V[0] * z;
+                Ot[1] += dy / HH * 2 / V[1] * z;
+                lim();
+                O[0] = Ot[0];
+                O[1] = Ot[1];
+            }
+            else {
+                nry = Math.max(-1, Math.min(1, nry + dx * .008));
+                nrx = Math.max(-.7, Math.min(.7, nrx + dy * .006));
+            }
+            return;
+        }
         ry += dx * k;
         rx = Math.max(-m, Math.min(m, rx + dy * k));
         vy = Math.max(-7, Math.min(7, dx * k / dt * .6 + vy * .4));
@@ -1176,7 +1285,17 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         if (T < FULL)
             return;
         if (N > .05) {
-            home();
+            if (!nomT || !nomda())
+                return yurakka();
+            const p = pickAt(e.clientX, e.clientY);
+            auto = false;
+            idle = 0;
+            if (p && p !== cur)
+                go(p);
+            else if (cur || D < 4)
+                go(null);
+            else
+                yurakka();
             return;
         }
         const p = pickAt(e.clientX, e.clientY);
@@ -1188,10 +1307,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         else if (cur || D < 4)
             home();
     };
-    const home = () => { auto = false; idle = 0; if (nomT) {
-        nomT = false;
-        nomTez = 2.6;
-    } go(null); };
+    const home = () => { auto = false; idle = 0; go(null); }, yurakka = () => { nomT = false; nomTez = 2.6; home(); };
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
     cv.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) * (e.ctrlKey ? .012 : .0025)), e.clientX, e.clientY); }, { passive: false });
