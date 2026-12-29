@@ -39,7 +39,7 @@ button{cursor:pointer;background:#8f1c38;font-weight:800}
 #zoom button{width:44px;min-height:44px;font-size:24px;line-height:1;background:#2a0a2ea0;color:#fff}
 #zoom a{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;border-radius:12px;background:#2a0a2ea0;color:#fff}
 #zoom a:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#sc{display:none;position:fixed;left:12px;right:12px;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:520px;height:20px;border:0;border-radius:6px;background:#1d0826}
+#sc{display:none;position:fixed;left:12px;right:12px;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:520px;height:20px;border:0;border-radius:6px;background:#3a0f44;color-scheme:light}
 .sc #sc{display:block}.wait #sc{visibility:hidden}
 .sc #zoom,.sc #open{bottom:40px;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 30px)}
 .sc:not(.off) #bar{bottom:36px;border-radius:18px}
@@ -58,15 +58,6 @@ body:not(.off) #cap,body:not(.off) #hint{visibility:hidden}
 #start span{display:block;margin:0 auto 14px;font-size:84px;line-height:1;animation:ur 1.1s infinite}
 @keyframes ur{0%,45%,100%{transform:scale(1)}15%{transform:scale(1.14)}30%{transform:scale(1.03)}}
 @media (prefers-reduced-motion:reduce){#start span{animation:none}}
-#yt{display:none;position:fixed;right:12px;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));width:200px;height:200px;border-radius:16px;overflow:hidden;background:#12061c}
-#yt iframe{display:block;width:200px;height:200px;border:0}
-.yt #yt{display:block}.wait #yt{visibility:hidden}
-.yt #zoom{right:220px;flex-wrap:wrap}.yt #zoom button{flex:none}
-.yt #open{right:auto;left:12px;bottom:64px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 52px)}
-@media (max-width:383px){.yt #zoom{gap:6px}.yt #zoom button{width:38px}}
-@media (max-width:359px){.yt #open{bottom:114px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 102px)}}
-.yt:not(.off) #bar{z-index:3}
-@media (max-width:899px) and (min-height:481px){.yt:not(.off) #yt{bottom:172px}}
 #tip{position:fixed;left:16px;right:16px;bottom:76px;text-align:center;text-shadow:0 1px 8px #2c0512;opacity:0;pointer-events:none;transition:opacity .4s}
 #tip.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -88,7 +79,6 @@ body:not(.off) #cap,body:not(.off) #hint{visibility:hidden}
 <button id="open" type="button" aria-label="Yozuvni almashtirish">Yozuv</button>
 <div id="hint">So'zga teg yoki surib ko'r</div>
 <div id="cap"><b></b><span></span></div>
-<div id="yt"><div id="ytp"></div></div>
 <iframe id="sc" title="Qo'shiq: SoundCloud pleyeri" allow="autoplay" scrolling="no" height="20"></iframe>
 <button id="start" type="button"><span aria-hidden="true">♥︎</span>Ochish uchun yurakka teg</button>
 <div id="tip" role="status"></div>
@@ -497,12 +487,12 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         const d = Math.min(devicePixelRatio || 1, q0);
         out.width = W * d;
         out.height = HH * d;
-        const hid = document.body.classList.contains("off"), tall = document.body.classList.contains("yt") && W < 760 && HH > 480, free = HH - (hid ? tall ? 215 : Math.min(150, HH * .2) : $("bar").offsetHeight), px = Math.max(40, Math.min(W / 2.55, free / 2.75));
+        const hid = document.body.classList.contains("off"), free = HH - (hid ? Math.min(150, HH * .2) : $("bar").offsetHeight), px = Math.max(40, Math.min(W / 2.55, free / 2.75));
         const cy = free / 2;
         V = [2 * px / W, 2 * px / HH, 0, 1 - 2 * cy / HH];
         mid.style.top = cy - px * .1 + "px";
         $("glow").style.top = cy + "px";
-        $("cap").style.top = Math.min(HH - (tall ? 284 : 128), cy + px * 1.26) + "px";
+        $("cap").style.top = Math.min(HH - 150, cy + px * 1.26) + "px";
         fit(px);
     }
     function fit(px = W * V[0] / 2) {
@@ -983,225 +973,117 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             })();
         }
         catch (e) { }
-    if (location.hash === "#sinov") {
-        // Qo'shiq SoundCloud'ning o'z ingichka pleyerida: siz kesgan 37,5 soniyadan oxirigacha, keyin yana shu joydan.
-        // Chalinmasa, o'zimizning ohang va qo'shiqqa havola
-        const FROM = 37500, scf = $("sc");
-        let w = null, ok = false, src = "", want = false, opened = still, ready2 = false, put = 0;
-        document.body.classList.add("sc");
-        const drawSnd = () => { $("snd").hidden = !opened; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
-        const own = () => { if (src === "sc")
-            return; src = "kuy"; if (want && !document.hidden)
-            kuy.play(); drawSnd(); };
-        const scOff = () => { ok = false; w = null; document.body.classList.remove("sc"); $("song").hidden = false; if (src === "sc")
-            src = ""; size(); if (opened && !still)
-            own(); };
-        const seek = () => { put = 1; w.setVolume(0); w.seekTo(FROM); };
-        const load = () => {
-            try {
-                w = SC.Widget(scf);
-                const E = SC.Widget.Events;
-                w.bind(E.READY, () => {
-                    ok = true;
-                    w.bind(E.ERROR, scOff);
-                    w.bind(E.PLAY, () => { if (!opened) {
-                        opened = true;
-                        kuy.open();
-                        begin();
-                    } want = true; hintSc(false); drawSnd(); });
-                    w.bind(E.PAUSE, () => { if (src === "sc" && !document.hidden && !put) {
-                        want = false;
-                        drawSnd();
-                    } });
-                    w.bind(E.FINISH, () => { seek(); w.play(); });
-                    // qo'shiq haqiqatan yurganda va kerakli joyga yetganda ovoz ochiladi
-                    w.bind(E.PLAY_PROGRESS, e => { const t = e.currentPosition; if (t < FROM - 400) {
-                        if (!put || t > put + 900) {
-                            put = Math.max(1, t);
-                            w.setVolume(0);
-                            w.seekTo(FROM);
-                        }
-                        return;
-                    } if (src !== "sc" || put) {
-                        put = 0;
-                        src = "sc";
-                        kuy.stop();
-                        w.setVolume(100);
-                        drawSnd();
-                        begin();
-                    } });
-                });
-            }
-            catch (e) {
-                scOff();
-            }
-        };
-        const hintSc = on => { if (on)
-            show("Qo'shiq uchun pastdagi ▶ belgisiga teg", 9000); };
-        if (/^https?:$/.test(location.protocol)) {
-            scf.src = "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/2430379596&color=%23ff2a62&inverse=true&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false";
-            const j = document.createElement("script");
-            j.src = "https://w.soundcloud.com/player/api.js";
-            j.async = true;
-            j.onload = load;
-            j.onerror = scOff;
-            document.head.appendChild(j);
-        }
-        else
-            scOff();
-        function begin() { if (!waiting)
-            return; waiting = false; T = 0; document.body.classList.remove("wait"); }
-        $("start").onclick = () => {
-            if (opened)
-                return;
-            opened = want = true;
-            kuy.open();
-            document.body.classList.remove("wait");
-            if (!ok) {
-                begin();
-                if (w)
-                    setTimeout(() => { if (!ok)
-                        scOff(); }, 8000);
-                own();
-                drawSnd();
-                return;
-            }
-            w.setVolume(0);
-            w.play();
-            // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
-            const t0 = Date.now(), h = setInterval(() => { if (src === "sc" || Date.now() - t0 > 4000) {
-                clearInterval(h);
-                begin();
-                if (src !== "sc" && ok) {
-                    own();
-                    hintSc(true);
-                }
-            } }, 50);
-            drawSnd();
-        };
-        $("snd").onclick = () => { want = !want; if (src === "sc" && w)
-            want ? w.play() : w.pause();
-        else {
-            src = "kuy";
-            kuy.open();
-            want ? kuy.play() : kuy.stop();
-        } drawSnd(); };
-        $("song").onclick = () => { want = false; kuy.stop(); drawSnd(); };
-        window.yurakQaytar = () => { if (src === "sc" && want)
-            w.seekTo(FROM); };
-        document.addEventListener("visibilitychange", () => { if (!opened || !want)
-            return; const h = document.hidden; if (src === "sc" && w)
-            h ? w.pause() : w.play();
-        else if (src === "kuy")
-            h ? kuy.stop() : kuy.play(); });
-        drawSnd();
-    }
-    else {
-        // Qo'shiq YouTube'ning o'z pleyerida, 0:37,5 dan oxirigacha, keyin yana o`sha joydan
-        // egasi yoki YouTube birinchisini yopsa, ikkinchisi: xonandaning rasmiy kanali, naqorati 1:48 da
-        const SONGS = [["wjBGuJTU9jQ", 37.5], ["ahNxpbBosaw", 108]];
-        let nth = 0, SONG_ID = SONGS[0][0], FROM = SONGS[0][1];
-        let yt = null, ytOk = false, src = "", want = false, opened = false;
-        const drawSnd = () => { $("snd").hidden = !opened || !src && want; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
-        const own = () => { if (src === "yt")
-            return; src = "kuy"; if (want && !document.hidden)
-            kuy.play(); drawSnd(); };
-        const ytOff = () => { ytOk = false; yt = null; document.body.classList.remove("yt"); size(); if (src === "yt")
-            src = ""; if (opened)
-            own(); };
-        window.onYouTubeIframeAPIReady = () => {
-            try {
-                const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
-                    playerVars: { start: Math.floor(FROM), playsinline: 1, rel: 0, origin: location.origin },
-                    events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError() {
-                            if (++nth >= SONGS.length) {
-                                ytOff();
-                                return;
-                            }
-                            [SONG_ID, FROM] = SONGS[nth];
-                            src = "";
-                            const v = { videoId: SONG_ID, startSeconds: FROM };
-                            opened ? p.loadVideoById(v) : p.cueVideoById(v);
-                        },
-                        onStateChange(e) {
-                            if (e.data === 1) {
-                                if (!opened) {
-                                    opened = true;
-                                    begin();
-                                }
-                                src = "yt";
-                                want = true;
-                                kuy.stop();
-                                drawSnd();
-                            }
-                            else if (e.data === 0) {
-                                p.seekTo(FROM, true);
-                                p.playVideo();
-                            }
-                            else if (e.data === 2 && src === "yt" && !document.hidden) {
-                                want = false;
-                                drawSnd();
-                            }
-                        } } });
-            }
-            catch (e) { }
-        };
-        if (/^https?:$/.test(location.protocol) || window.YT_SINOV) {
-            const j = document.createElement("script");
-            j.src = "https://www.youtube.com/iframe_api";
-            j.async = true;
-            document.head.appendChild(j);
-        }
-        function begin() { if (!waiting)
-            return; waiting = false; T = 0; document.body.classList.remove("wait"); }
-        $("start").onclick = () => {
-            if (opened)
-                return;
-            opened = want = true;
-            kuy.open();
-            if (ytOk) {
-                document.body.classList.remove("wait");
-                try {
-                    yt.seekTo(FROM, true);
-                    yt.playVideo();
-                }
-                catch (e) { }
-                // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
-                const t0 = Date.now(), w = setInterval(() => { if (src === "yt" || Date.now() - t0 > 3500) {
-                    clearInterval(w);
+    // Qo'shiq SoundCloud'ning o'z ingichka pleyerida: siz kesgan 37,5 soniyadan oxirigacha, keyin yana shu joydan.
+    // Chalinmasa, o'zimizning ohang va qo'shiqqa havola
+    const FROM = 37500, scf = $("sc");
+    let w = null, ok = false, src = "", want = false, opened = still, ready2 = false, put = 0;
+    document.body.classList.add("sc");
+    const drawSnd = () => { $("snd").hidden = !opened; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
+    const own = () => { if (src === "sc")
+        return; src = "kuy"; if (want && !document.hidden)
+        kuy.play(); drawSnd(); };
+    const scOff = () => { ok = false; w = null; document.body.classList.remove("sc"); $("song").hidden = false; if (src === "sc")
+        src = ""; size(); if (opened && !still)
+        own(); };
+    const seek = () => { put = 1; w.setVolume(0); w.seekTo(FROM); };
+    const load = () => {
+        try {
+            w = SC.Widget(scf);
+            const E = SC.Widget.Events;
+            w.bind(E.READY, () => {
+                ok = true;
+                w.bind(E.ERROR, scOff);
+                w.bind(E.PLAY, () => { if (!opened) {
+                    opened = true;
+                    kuy.open();
                     begin();
-                    if (src !== "yt")
-                        own();
-                } }, 50);
-            }
-            else {
-                begin();
-                own();
-            }
-            drawSnd();
-        };
-        if (still) {
-            $("snd").hidden = true;
+                } want = true; hintSc(false); drawSnd(); });
+                w.bind(E.PAUSE, () => { if (src === "sc" && !document.hidden && !put) {
+                    want = false;
+                    drawSnd();
+                } });
+                w.bind(E.FINISH, () => { seek(); w.play(); });
+                // qo'shiq haqiqatan yurganda va kerakli joyga yetganda ovoz ochiladi
+                w.bind(E.PLAY_PROGRESS, e => { const t = e.currentPosition; if (t < FROM - 400) {
+                    if (!put || t > put + 900) {
+                        put = Math.max(1, t);
+                        w.setVolume(0);
+                        w.seekTo(FROM);
+                    }
+                    return;
+                } if (src !== "sc" || put) {
+                    put = 0;
+                    src = "sc";
+                    kuy.stop();
+                    w.setVolume(100);
+                    drawSnd();
+                    begin();
+                } });
+            });
         }
-        $("snd").onclick = () => {
-            want = !want;
-            if (src === "yt" && yt)
-                want ? yt.playVideo() : yt.pauseVideo();
-            else {
-                src = "kuy";
-                kuy.open();
-                want ? kuy.play() : kuy.stop();
-            }
-            drawSnd();
-        };
-        window.yurakQaytar = () => { if (src === "yt" && want && yt)
-            yt.seekTo(FROM, true); };
-        document.addEventListener("visibilitychange", () => { if (!opened || !want)
-            return; const h = document.hidden; if (src === "yt" && yt)
-            h ? yt.pauseVideo() : yt.playVideo();
-        else if (src === "kuy")
-            h ? kuy.stop() : kuy.play(); });
+        catch (e) {
+            scOff();
+        }
+    };
+    const hintSc = on => { if (on)
+        show("Qo'shiq uchun pastdagi ▶ belgisiga teg", 9000); };
+    if (/^https?:$/.test(location.protocol)) {
+        scf.src = "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/2430379596&color=%23ff2a62&inverse=true&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false";
+        const j = document.createElement("script");
+        j.src = "https://w.soundcloud.com/player/api.js";
+        j.async = true;
+        j.onload = load;
+        j.onerror = scOff;
+        document.head.appendChild(j);
     }
+    else
+        scOff();
+    function begin() { if (!waiting)
+        return; waiting = false; T = 0; document.body.classList.remove("wait"); }
+    $("start").onclick = () => {
+        if (opened)
+            return;
+        opened = want = true;
+        kuy.open();
+        document.body.classList.remove("wait");
+        if (!ok) {
+            begin();
+            if (w)
+                setTimeout(() => { if (!ok)
+                    scOff(); }, 8000);
+            own();
+            drawSnd();
+            return;
+        }
+        w.setVolume(0);
+        w.play();
+        // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
+        const t0 = Date.now(), h = setInterval(() => { if (src === "sc" || Date.now() - t0 > 4000) {
+            clearInterval(h);
+            begin();
+            if (src !== "sc" && ok) {
+                own();
+                hintSc(true);
+            }
+        } }, 50);
+        drawSnd();
+    };
+    $("snd").onclick = () => { want = !want; if (src === "sc" && w)
+        want ? w.play() : w.pause();
+    else {
+        src = "kuy";
+        kuy.open();
+        want ? kuy.play() : kuy.stop();
+    } drawSnd(); };
+    $("song").onclick = () => { want = false; kuy.stop(); drawSnd(); };
+    window.yurakQaytar = () => { if (src === "sc" && want)
+        w.seekTo(FROM); };
+    document.addEventListener("visibilitychange", () => { if (!opened || !want)
+        return; const h = document.hidden; if (src === "sc" && w)
+        h ? w.pause() : w.play();
+    else if (src === "kuy")
+        h ? kuy.stop() : kuy.play(); });
+    drawSnd();
     addEventListener("keydown", e => { if (e.key === "Escape") {
         document.body.classList.remove("clean");
         bar(false);
