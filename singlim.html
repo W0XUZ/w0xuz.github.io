@@ -974,7 +974,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         }
         catch (e) { }
     // Qo'shiq YouTube'ning o'z pleyerida, 0:40 dan oxirigacha, keyin yana 0:40 dan
-    const SONG_ID = "wjBGuJTU9jQ", FROM = 40;
+    const sinov = /^#sinov=([\w-]{11})$/.exec(location.hash), SONG_ID = sinov ? sinov[1] : "wjBGuJTU9jQ", FROM = 40;
     let yt = null, ytOk = false, src = "", want = false, opened = false;
     const drawSnd = () => { $("snd").hidden = !opened || !src && want; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
     const own = () => { if (src === "yt")
@@ -987,7 +987,7 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
         try {
             const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
                 playerVars: { start: FROM, playsinline: 1, rel: 0, origin: location.origin },
-                events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError(e) { if (location.hash === "#sinov")
+                events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError(e) { if (sinov)
                         $("hint").textContent = "YouTube: " + e.data; ytOff(); },
                     onStateChange(e) {
                         if (e.data === 1) {
