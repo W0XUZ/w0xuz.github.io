@@ -37,6 +37,13 @@ button{cursor:pointer;background:#8f1c38;font-weight:800}
 #zoom{display:none;position:fixed;left:12px;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));gap:8px}
 .off:not(.clean) #zoom{display:flex}
 #zoom button{width:44px;min-height:44px;font-size:24px;line-height:1;background:#2a0a2ea0;color:#fff}
+#zoom a{display:flex;align-items:center;justify-content:center;width:44px;min-height:44px;border-radius:12px;background:#2a0a2ea0;color:#fff}
+#zoom a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#sc{display:none;position:fixed;left:12px;right:12px;bottom:10px;bottom:max(10px,env(safe-area-inset-bottom,0px));width:calc(100% - 24px);max-width:520px;height:20px;border:0;border-radius:6px;background:#1d0826}
+.sc #sc{display:block}.wait #sc{visibility:hidden}
+.sc #zoom,.sc #open{bottom:40px;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)) + 30px)}
+.sc:not(.off) #bar{bottom:36px;border-radius:18px}
+.sc #tip{bottom:96px}
 #snd{padding:0}#snd svg{display:block;margin:auto}[hidden]{display:none!important}
 #open{display:none;position:fixed;right:12px;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));width:auto;min-height:44px;padding:0 14px;background:#2a0a2ea0;font-size:14px;font-weight:500;color:#ffdbe4}
 .off:not(.clean) #open{display:block}
@@ -77,11 +84,12 @@ body:not(.off) #cap,body:not(.off) #hint{visibility:hidden}
   <button id="again" type="button">Qayta yig'ish</button>
   <button id="hide" type="button">Tugmalarni yashirish</button>
 </form>
-<div id="zoom"><button id="out" type="button" aria-label="Uzoqlashtirish">−</button><button id="in" type="button" aria-label="Yaqinlashtirish">+</button><button id="snd" type="button" aria-label="Musiqani o'chirish" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path id="cut" d="M3 3l18 18" style="display:none"/></svg></button></div>
+<div id="zoom"><button id="out" type="button" aria-label="Uzoqlashtirish">−</button><button id="in" type="button" aria-label="Yaqinlashtirish">+</button><button id="snd" type="button" aria-label="Musiqani o'chirish" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path id="cut" d="M3 3l18 18" style="display:none"/></svg></button><a id="song" href="https://www.youtube.com/watch?v=wjBGuJTU9jQ&amp;t=37s" target="_blank" rel="noopener" aria-label="Qo'shiqni YouTube'da ochish" title="Qo'shiqni YouTube'da ochish" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M9 10v6l5-3z" fill="currentColor"/><path d="M15 3h6v6M21 3l-6 6"/></svg></a></div>
 <button id="open" type="button" aria-label="Yozuvni almashtirish">Yozuv</button>
 <div id="hint">So'zga teg yoki surib ko'r</div>
 <div id="cap"><b></b><span></span></div>
 <div id="yt"><div id="ytp"></div></div>
+<iframe id="sc" title="Qo'shiq: SoundCloud pleyeri" allow="autoplay" scrolling="no" height="20"></iframe>
 <button id="start" type="button"><span aria-hidden="true">♥︎</span>Ochish uchun yurakka teg</button>
 <div id="tip" role="status"></div>
 <script>
@@ -975,110 +983,225 @@ void main(){float a=texture2D(X,u,hf.y).a*k.a;
             })();
         }
         catch (e) { }
-    // Qo'shiq YouTube'ning o'z pleyerida, 0:37,5 dan oxirigacha, keyin yana o`sha joydan
-    // egasi yoki YouTube birinchisini yopsa, ikkinchisi: xonandaning rasmiy kanali, naqorati 1:48 da
-    const SONGS = [["wjBGuJTU9jQ", 37.5], ["ahNxpbBosaw", 108]];
-    let nth = 0, SONG_ID = SONGS[0][0], FROM = SONGS[0][1];
-    let yt = null, ytOk = false, src = "", want = false, opened = false;
-    const drawSnd = () => { $("snd").hidden = !opened || !src && want; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
-    const own = () => { if (src === "yt")
-        return; src = "kuy"; if (want && !document.hidden)
-        kuy.play(); drawSnd(); };
-    const ytOff = () => { ytOk = false; yt = null; document.body.classList.remove("yt"); size(); if (src === "yt")
-        src = ""; if (opened)
-        own(); };
-    window.onYouTubeIframeAPIReady = () => {
-        try {
-            const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
-                playerVars: { start: Math.floor(FROM), playsinline: 1, rel: 0, origin: location.origin },
-                events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError() {
-                        if (++nth >= SONGS.length) {
-                            ytOff();
-                            return;
-                        }
-                        [SONG_ID, FROM] = SONGS[nth];
-                        src = "";
-                        const v = { videoId: SONG_ID, startSeconds: FROM };
-                        opened ? p.loadVideoById(v) : p.cueVideoById(v);
-                    },
-                    onStateChange(e) {
-                        if (e.data === 1) {
-                            if (!opened) {
-                                opened = true;
-                                begin();
-                            }
-                            src = "yt";
-                            want = true;
-                            kuy.stop();
-                            drawSnd();
-                        }
-                        else if (e.data === 0) {
-                            p.seekTo(FROM, true);
-                            p.playVideo();
-                        }
-                        else if (e.data === 2 && src === "yt" && !document.hidden) {
-                            want = false;
-                            drawSnd();
-                        }
-                    } } });
-        }
-        catch (e) { }
-    };
-    if (/^https?:$/.test(location.protocol) || window.YT_SINOV) {
-        const j = document.createElement("script");
-        j.src = "https://www.youtube.com/iframe_api";
-        j.async = true;
-        document.head.appendChild(j);
-    }
-    function begin() { if (!waiting)
-        return; waiting = false; T = 0; document.body.classList.remove("wait"); }
-    $("start").onclick = () => {
-        if (opened)
-            return;
-        opened = want = true;
-        kuy.open();
-        if (ytOk) {
-            document.body.classList.remove("wait");
+    if (location.hash === "#sinov") {
+        // Qo'shiq SoundCloud'ning o'z ingichka pleyerida: siz kesgan 37,5 soniyadan oxirigacha, keyin yana shu joydan.
+        // Chalinmasa, o'zimizning ohang va qo'shiqqa havola
+        const FROM = 37500, scf = $("sc");
+        let w = null, ok = false, src = "", want = false, opened = still, ready2 = false, put = 0;
+        document.body.classList.add("sc");
+        const drawSnd = () => { $("snd").hidden = !opened; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
+        const own = () => { if (src === "sc")
+            return; src = "kuy"; if (want && !document.hidden)
+            kuy.play(); drawSnd(); };
+        const scOff = () => { ok = false; w = null; document.body.classList.remove("sc"); $("song").hidden = false; if (src === "sc")
+            src = ""; size(); if (opened && !still)
+            own(); };
+        const seek = () => { put = 1; w.setVolume(0); w.seekTo(FROM); };
+        const load = () => {
             try {
-                yt.seekTo(FROM, true);
-                yt.playVideo();
+                w = SC.Widget(scf);
+                const E = SC.Widget.Events;
+                w.bind(E.READY, () => {
+                    ok = true;
+                    w.bind(E.ERROR, scOff);
+                    w.bind(E.PLAY, () => { if (!opened) {
+                        opened = true;
+                        kuy.open();
+                        begin();
+                    } want = true; hintSc(false); drawSnd(); });
+                    w.bind(E.PAUSE, () => { if (src === "sc" && !document.hidden && !put) {
+                        want = false;
+                        drawSnd();
+                    } });
+                    w.bind(E.FINISH, () => { seek(); w.play(); });
+                    // qo'shiq haqiqatan yurganda va kerakli joyga yetganda ovoz ochiladi
+                    w.bind(E.PLAY_PROGRESS, e => { const t = e.currentPosition; if (t < FROM - 400) {
+                        if (!put || t > put + 900) {
+                            put = Math.max(1, t);
+                            w.setVolume(0);
+                            w.seekTo(FROM);
+                        }
+                        return;
+                    } if (src !== "sc" || put) {
+                        put = 0;
+                        src = "sc";
+                        kuy.stop();
+                        w.setVolume(100);
+                        drawSnd();
+                        begin();
+                    } });
+                });
             }
-            catch (e) { }
-            // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
-            const t0 = Date.now(), w = setInterval(() => { if (src === "yt" || Date.now() - t0 > 3500) {
-                clearInterval(w);
+            catch (e) {
+                scOff();
+            }
+        };
+        const hintSc = on => { if (on)
+            show("Qo'shiq uchun pastdagi ▶ belgisiga teg", 9000); };
+        if (/^https?:$/.test(location.protocol)) {
+            scf.src = "https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/2430379596&color=%23ff2a62&inverse=true&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&show_artwork=false&buying=false&sharing=false&download=false&show_playcount=false";
+            const j = document.createElement("script");
+            j.src = "https://w.soundcloud.com/player/api.js";
+            j.async = true;
+            j.onload = load;
+            j.onerror = scOff;
+            document.head.appendChild(j);
+        }
+        else
+            scOff();
+        function begin() { if (!waiting)
+            return; waiting = false; T = 0; document.body.classList.remove("wait"); }
+        $("start").onclick = () => {
+            if (opened)
+                return;
+            opened = want = true;
+            kuy.open();
+            document.body.classList.remove("wait");
+            if (!ok) {
                 begin();
-                if (src !== "yt")
+                if (w)
+                    setTimeout(() => { if (!ok)
+                        scOff(); }, 8000);
+                own();
+                drawSnd();
+                return;
+            }
+            w.setVolume(0);
+            w.play();
+            // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
+            const t0 = Date.now(), h = setInterval(() => { if (src === "sc" || Date.now() - t0 > 4000) {
+                clearInterval(h);
+                begin();
+                if (src !== "sc" && ok) {
                     own();
+                    hintSc(true);
+                }
             } }, 50);
-        }
-        else {
-            begin();
-            own();
-        }
-        drawSnd();
-    };
-    if (still) {
-        $("snd").hidden = true;
-    }
-    $("snd").onclick = () => {
-        want = !want;
-        if (src === "yt" && yt)
-            want ? yt.playVideo() : yt.pauseVideo();
+            drawSnd();
+        };
+        $("snd").onclick = () => { want = !want; if (src === "sc" && w)
+            want ? w.play() : w.pause();
         else {
             src = "kuy";
             kuy.open();
             want ? kuy.play() : kuy.stop();
-        }
+        } drawSnd(); };
+        $("song").onclick = () => { want = false; kuy.stop(); drawSnd(); };
+        window.yurakQaytar = () => { if (src === "sc" && want)
+            w.seekTo(FROM); };
+        document.addEventListener("visibilitychange", () => { if (!opened || !want)
+            return; const h = document.hidden; if (src === "sc" && w)
+            h ? w.pause() : w.play();
+        else if (src === "kuy")
+            h ? kuy.stop() : kuy.play(); });
         drawSnd();
-    };
-    window.yurakQaytar = () => { if (src === "yt" && want && yt)
-        yt.seekTo(FROM, true); };
-    document.addEventListener("visibilitychange", () => { if (!opened || !want)
-        return; const h = document.hidden; if (src === "yt" && yt)
-        h ? yt.pauseVideo() : yt.playVideo();
-    else if (src === "kuy")
-        h ? kuy.stop() : kuy.play(); });
+    }
+    else {
+        // Qo'shiq YouTube'ning o'z pleyerida, 0:37,5 dan oxirigacha, keyin yana o`sha joydan
+        // egasi yoki YouTube birinchisini yopsa, ikkinchisi: xonandaning rasmiy kanali, naqorati 1:48 da
+        const SONGS = [["wjBGuJTU9jQ", 37.5], ["ahNxpbBosaw", 108]];
+        let nth = 0, SONG_ID = SONGS[0][0], FROM = SONGS[0][1];
+        let yt = null, ytOk = false, src = "", want = false, opened = false;
+        const drawSnd = () => { $("snd").hidden = !opened || !src && want; $("cut").style.display = want ? "none" : ""; $("snd").setAttribute("aria-label", want ? "Musiqani to'xtatish" : "Musiqani yoqish"); };
+        const own = () => { if (src === "yt")
+            return; src = "kuy"; if (want && !document.hidden)
+            kuy.play(); drawSnd(); };
+        const ytOff = () => { ytOk = false; yt = null; document.body.classList.remove("yt"); size(); if (src === "yt")
+            src = ""; if (opened)
+            own(); };
+        window.onYouTubeIframeAPIReady = () => {
+            try {
+                const p = new YT.Player("ytp", { width: 200, height: 200, videoId: SONG_ID, host: "https://www.youtube-nocookie.com",
+                    playerVars: { start: Math.floor(FROM), playsinline: 1, rel: 0, origin: location.origin },
+                    events: { onReady() { yt = p; ytOk = true; document.body.classList.add("yt"); size(); }, onError() {
+                            if (++nth >= SONGS.length) {
+                                ytOff();
+                                return;
+                            }
+                            [SONG_ID, FROM] = SONGS[nth];
+                            src = "";
+                            const v = { videoId: SONG_ID, startSeconds: FROM };
+                            opened ? p.loadVideoById(v) : p.cueVideoById(v);
+                        },
+                        onStateChange(e) {
+                            if (e.data === 1) {
+                                if (!opened) {
+                                    opened = true;
+                                    begin();
+                                }
+                                src = "yt";
+                                want = true;
+                                kuy.stop();
+                                drawSnd();
+                            }
+                            else if (e.data === 0) {
+                                p.seekTo(FROM, true);
+                                p.playVideo();
+                            }
+                            else if (e.data === 2 && src === "yt" && !document.hidden) {
+                                want = false;
+                                drawSnd();
+                            }
+                        } } });
+            }
+            catch (e) { }
+        };
+        if (/^https?:$/.test(location.protocol) || window.YT_SINOV) {
+            const j = document.createElement("script");
+            j.src = "https://www.youtube.com/iframe_api";
+            j.async = true;
+            document.head.appendChild(j);
+        }
+        function begin() { if (!waiting)
+            return; waiting = false; T = 0; document.body.classList.remove("wait"); }
+        $("start").onclick = () => {
+            if (opened)
+                return;
+            opened = want = true;
+            kuy.open();
+            if (ytOk) {
+                document.body.classList.remove("wait");
+                try {
+                    yt.seekTo(FROM, true);
+                    yt.playVideo();
+                }
+                catch (e) { }
+                // yurak qo'shiq yangragan zahoti yig'iladi; telefon yo'l qo'ymasa, o'z ohangimiz bilan
+                const t0 = Date.now(), w = setInterval(() => { if (src === "yt" || Date.now() - t0 > 3500) {
+                    clearInterval(w);
+                    begin();
+                    if (src !== "yt")
+                        own();
+                } }, 50);
+            }
+            else {
+                begin();
+                own();
+            }
+            drawSnd();
+        };
+        if (still) {
+            $("snd").hidden = true;
+        }
+        $("snd").onclick = () => {
+            want = !want;
+            if (src === "yt" && yt)
+                want ? yt.playVideo() : yt.pauseVideo();
+            else {
+                src = "kuy";
+                kuy.open();
+                want ? kuy.play() : kuy.stop();
+            }
+            drawSnd();
+        };
+        window.yurakQaytar = () => { if (src === "yt" && want && yt)
+            yt.seekTo(FROM, true); };
+        document.addEventListener("visibilitychange", () => { if (!opened || !want)
+            return; const h = document.hidden; if (src === "yt" && yt)
+            h ? yt.pauseVideo() : yt.playVideo();
+        else if (src === "kuy")
+            h ? kuy.stop() : kuy.play(); });
+    }
     addEventListener("keydown", e => { if (e.key === "Escape") {
         document.body.classList.remove("clean");
         bar(false);
